@@ -19,23 +19,24 @@
   /* ── Text ── */
   --fg:        #0f1117;
   --fg-2:      #313338;
-  --muted:     #72747b;
-  --muted-2:   #9c9ea4;
+  --muted:     #686a71;
+  --muted-2:   #6e7077;
 
   /* ── Accent (maimai pink → magenta) ── */
-  --accent:        #f4428d;
+  --accent:        #d6246e;
   --accent-2:      #ff73a6;
   --accent-soft:   #ffe4ed;
   --accent-fg:     #fcfcfc;
+  --accent-ink:    #b8195a;   /* 핑크 글자 (옅은 핑크·회색 배경 위에서도 4.5:1) */
 
   /* ── Semantic ── */
-  --success:    #47ab4f;
-  --success-soft: #e3f4e2;
-  --warning:    #da950b;
-  --warning-soft: #ffefd5;
-  --info:       #2098db;
+  --success:    #1d7f36;
+  --success-soft: #ecf7eb;
+  --warning:    #9a6200;
+  --warning-soft: #fff6e5;
+  --info:       #0b6aa8;
   --info-soft:  #ddf2ff;
-  --danger:     #e64343;
+  --danger:     #c62828;
   --danger-soft: #ffe5e1;
 
   /* maimai mode chips — template-matched 4 종 */
@@ -43,14 +44,14 @@
   --mode-kaleid-soft: #f5e8ff;
   --mode-normal:    #5f636f;
   --mode-normal-soft: #eaebef;
-  --mode-perfect:   #e64343;
+  --mode-perfect:   #c62828;
   --mode-perfect-soft: #ffe5e1;
-  --mode-grade:     #008fdb;
+  --mode-grade:     #0b6aa8;
   --mode-grade-soft: #ddf2ff;
 
   /* ── Typography ── */
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", sans-serif;
-  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, "Pretendard Variable", Pretendard, monospace;
 
   /* ── Radii / Shadow ── */
   --r-sm: 6px;
@@ -106,7 +107,7 @@
   color: var(--accent-fg);
   border-color: var(--accent);
 }
-.mm .btn.accent:hover { background: #e63281; }
+.mm .btn.accent:hover { background: var(--accent-ink); }
 .mm .btn.danger {
   background: var(--danger-soft);
   color: var(--danger);
@@ -157,14 +158,14 @@
   display: inline-flex; align-items: center; gap: 4px;
   height: 22px; padding: 0 8px;
   border-radius: 999px;
-  font-size: 11.5px; font-weight: 600;
+  font-size: 12px; font-weight: 600;
   letter-spacing: 0;
   background: var(--surface-2);
   color: var(--fg-2);
   border: 1px solid var(--border);
 }
 .mm .chip.solid { background: var(--fg); color: #fcfcfc; border-color: var(--fg); }
-.mm .chip.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.mm .chip.accent { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
 .mm .chip.success { background: var(--success-soft); color: var(--success); border-color: transparent; }
 .mm .chip.warning { background: var(--warning-soft); color: var(--warning); border-color: transparent; }
 .mm .chip.danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
@@ -174,7 +175,7 @@
 .mm .chip.grade   { background: var(--mode-grade-soft);   color: var(--mode-grade);   border-color: transparent; }
 
 /* maimai DX 난이도 칩 */
-.mm .chip.diff-basic    { background: #d1fae5; color: #15803d; border-color: transparent; }
+.mm .chip.diff-basic    { background: #d1fae5; color: #166534; border-color: transparent; }
 .mm .chip.diff-advanced { background: #fef9c3; color: #a16207; border-color: transparent; }
 .mm .chip.diff-expert   { background: #fee2e2; color: #b91c1c; border-color: transparent; }
 .mm .chip.diff-master   { background: #f3e8ff; color: #7e22ce; border-color: transparent; }
@@ -191,8 +192,11 @@
 .mm .dot.err  { background: var(--danger); }
 .mm .dot.ok   { background: var(--success); }
 @keyframes pulse {
-  0%,100% { box-shadow: 0 0 0 3px rgba(71,171,79, 0.25); }
-  50%     { box-shadow: 0 0 0 6px rgba(71,171,79, 0); }
+  0%,100% { box-shadow: 0 0 0 3px rgba(29,127,54, 0.25); }
+  50%     { box-shadow: 0 0 0 6px rgba(29,127,54, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm .dot.live { animation: none; }
 }
 
 /* ── Headings ── */
@@ -226,7 +230,7 @@
 .mm .grow { flex: 1; } .mm .center { align-items: center; justify-content: center; }
 .mm .between { justify-content: space-between; }
 .mm .muted { color: var(--muted); } .mm .muted-2 { color: var(--muted-2); }
-.mm .accent-fg { color: var(--accent); }
+.mm .accent-fg { color: var(--accent-ink); }
 
 /* ── Console / log block (mono) ── */
 .mm .console {
@@ -250,7 +254,7 @@
 .mm table.tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
 .mm table.tbl th {
   text-align: left;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;

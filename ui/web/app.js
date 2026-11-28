@@ -27,6 +27,10 @@ const I = {
   gear:    <Icon d="M8 10a2 2 0 100-4 2 2 0 000 4zM8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3.1 3.1l1.1 1.1M11.8 11.8l1.1 1.1M3.1 12.9l1.1-1.1M11.8 4.2l1.1-1.1" sw={1.4} />,
   book:    <Icon d="M3 2.5h7a1.5 1.5 0 011.5 1.5v9.5h-8A1.5 1.5 0 012 15V4a1.5 1.5 0 011-1.5zM5 5.5h4.5M5 7.5h4.5M5 9.5h3" />,
   help:    <Icon d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM6.5 6.2a1.5 1.5 0 113 0c0 .75-.6 1-1.2 1.4-.4.3-.3.7-.3 1.1M8 11.5v.4" />,
+  info:    <Icon d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM8 7.2v4M8 4.8v.4" />,
+  xCircle: <Icon d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" />,
+  pending: <Icon d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM8 4.5V8l2.5 1.5" />,
+  pencil:  <Icon d="M11 2.5l2.5 2.5L6 12.5H3.5V10z" sw={1.5} />,
 };
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -143,7 +147,7 @@ function PhaseBar({ phaseInfo, isLive }) {
               <span style={{
                 display: "inline-flex", alignItems: "center",
                 height: 24, padding: "0 10px", borderRadius: 999,
-                fontSize: 11.5, fontWeight: 700, whiteSpace: "nowrap",
+                fontSize: 12, fontWeight: 700, whiteSpace: "nowrap",
                 background: current ? "var(--fg)"
                           : done    ? "var(--success-soft)"
                           :           "var(--surface-3)",
@@ -166,14 +170,14 @@ function PhaseBar({ phaseInfo, isLive }) {
           <div className="pbar">
             <i style={{ width: `${pct}%`, transition: "width .3s" }} />
           </div>
-          <div className="muted num" style={{ fontSize: 11 }}>
+          <div className="muted num" style={{ fontSize: 12 }}>
             {phaseInfo.step} / {phaseInfo.total}
           </div>
         </div>
       )}
       {phaseInfo.msg && (
         <div className="mono" style={{
-          fontSize: 11, color: "var(--muted-2)",
+          fontSize: 12, color: "var(--muted-2)",
           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
         }}>
           {phaseInfo.msg}
@@ -205,7 +209,7 @@ function VodThumb({ w = 140, h = 80, radius = 6 }) {
 function Stat({ label, val, hint, successVal = false }) {
   return (
     <div className="card col gap-10" style={{ padding: "16px 20px", minHeight: 92 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: "var(--muted)", letterSpacing: "0.06em" }}>
+      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", letterSpacing: "0.06em" }}>
         {String(label).toUpperCase()}
       </div>
       <div className="num" style={{
@@ -222,7 +226,7 @@ function Stat({ label, val, hint, successVal = false }) {
 function FormField({ label, children }) {
   return (
     <div className="col gap-6">
-      <label style={{ fontSize: 11.5, fontWeight: 700, color: "var(--muted)", letterSpacing: "0.04em" }}>
+      <label style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", letterSpacing: "0.04em" }}>
         {String(label).toUpperCase()}
       </label>
       {children}
@@ -230,15 +234,46 @@ function FormField({ label, children }) {
   );
 }
 
+// 모달: 열리면 포커스를 안으로 옮기고, Tab을 안에 가두고, Esc로 닫고, 닫히면 원래 자리로 돌려준다
+function useModalFocus(open, boxRef, onEscape) {
+  const escRef = useRef(onEscape);
+  escRef.current = onEscape;
+  useEffect(() => {
+    if (!open || !boxRef.current) return;
+    const box = boxRef.current;
+    const opener = document.activeElement;
+    const buttons = () => Array.from(box.querySelectorAll("button:not([disabled])"));
+    (box.querySelector("[data-autofocus]") || buttons()[0] || box).focus();
+    function onKey(e) {
+      if (e.key === "Escape") {
+        if (escRef.current) { e.preventDefault(); escRef.current(); }
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const list = buttons();
+      if (list.length === 0) return;
+      const first = list[0], last = list[list.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    box.addEventListener("keydown", onKey);
+    return () => {
+      box.removeEventListener("keydown", onKey);
+      if (opener && opener.focus) opener.focus();
+    };
+  }, [open]);
+}
+
 function FieldError({ msg }) {
   if (!msg) return null;
-  return <div style={{ fontSize: 11, color: "var(--danger)", marginTop: 2 }}>{msg}</div>;
+  return <div style={{ fontSize: 12, color: "var(--danger)", marginTop: 2 }}>{msg}</div>;
 }
 
 function Toggle({ checked, onChange, label, desc, disabled }) {
   return (
     <label className="row gap-8" style={{ cursor: disabled ? "default" : "pointer", userSelect: "none", opacity: disabled ? 0.45 : 1, alignItems: "center" }}>
-      <button onClick={() => !disabled && onChange(!checked)} type="button" style={{
+      <button onClick={() => !disabled && onChange(!checked)} type="button"
+        role="switch" aria-checked={checked} disabled={disabled} style={{
         border: 0, padding: 0, cursor: disabled ? "default" : "pointer",
         width: 32, height: 18, borderRadius: 999,
         background: checked ? "var(--accent)" : "var(--surface-3)",
@@ -252,7 +287,7 @@ function Toggle({ checked, onChange, label, desc, disabled }) {
       </button>
       <div className="col" style={{ gap: 1 }}>
         <span style={{ fontSize: 12.5, fontWeight: 600 }}>{label}</span>
-        {desc && <span style={{ fontSize: 11, color: "var(--muted)" }}>{desc}</span>}
+        {desc && <span style={{ fontSize: 12, color: "var(--muted)" }}>{desc}</span>}
       </div>
     </label>
   );
@@ -270,17 +305,17 @@ function UploadChip({ status, progress }) {
 
 function EnvCheckItem({ item, role, onAction, actionLabel }) {
   const descEl = item.desc
-    ? <span style={{ fontSize: 11, color: "var(--muted-2, var(--muted))", marginTop: 1 }}>{item.desc}</span>
+    ? <span style={{ fontSize: 12, color: "var(--muted-2, var(--muted))", marginTop: 1 }}>{item.desc}</span>
     : null;
 
   if (item.status === "loading") {
     return (
       <div className="row gap-8" style={{ fontSize: 12.5, padding: "3px 0", alignItems: "flex-start" }}>
-        <span style={{ flexShrink: 0 }}>⏳</span>
+        <span style={{ flexShrink: 0, display: "inline-flex", marginTop: 1, color: "var(--muted)" }}>{I.pending}</span>
         <div className="col" style={{ gap: 1 }}>
           <div className="row gap-6" style={{ alignItems: "center" }}>
             <span style={{ fontWeight: 600, minWidth: 110 }}>{item.label}</span>
-            <span style={{ color: "var(--muted)", fontSize: 11 }}>확인 중...</span>
+            <span style={{ color: "var(--muted)", fontSize: 12 }}>확인 중...</span>
           </div>
           {descEl}
         </div>
@@ -295,7 +330,7 @@ function EnvCheckItem({ item, role, onAction, actionLabel }) {
         <div className="col" style={{ gap: 1 }}>
           <div className="row gap-6" style={{ alignItems: "center" }}>
             <span style={{ fontWeight: 600, minWidth: 110, flexShrink: 0 }}>{item.label}</span>
-            <span style={{ fontSize: 10, color: "var(--muted)" }}>{ITEM_ROLE[item.id] === "conditional_ocr" ? "곡 정보 추출 꺼짐" : "자동 업로드 꺼짐"}</span>
+            <span style={{ fontSize: 12, color: "var(--muted)" }}>{ITEM_ROLE[item.id] === "conditional_ocr" ? "곡 정보 추출 꺼짐" : "자동 업로드 꺼짐"}</span>
           </div>
           {descEl}
         </div>
@@ -303,27 +338,29 @@ function EnvCheckItem({ item, role, onAction, actionLabel }) {
     );
   }
 
-  const icon     = item.status === "ok" ? "✅" : item.status === "warning" ? "⚠️" : "❌";
-  const msgColor = item.status === "warning" ? "#f0a500"
+  const icon     = item.status === "ok" ? I.check : item.status === "warning" ? I.warn : I.xCircle;
+  const iconColor = item.status === "ok" ? "var(--success)" : item.status === "warning" ? "var(--warning)" : "var(--danger)";
+  const iconLabel = item.status === "ok" ? "정상" : item.status === "warning" ? "주의" : "오류";
+  const msgColor = item.status === "warning" ? "var(--warning)"
                  : item.status === "error"   ? "var(--danger)"
                  :                             "var(--muted)";
   const chip = role === "optional"
-    ? <span style={{ fontSize: 10, color: "var(--muted)" }}>선택</span>
+    ? <span style={{ fontSize: 12, color: "var(--muted)" }}>선택</span>
     : null;
 
   return (
     <div className="row gap-8" style={{ fontSize: 12.5, padding: "3px 0", alignItems: "flex-start" }}>
-      <span style={{ flexShrink: 0 }}>{icon}</span>
+      <span role="img" aria-label={iconLabel} style={{ flexShrink: 0, display: "inline-flex", marginTop: 1, color: iconColor }}>{icon}</span>
       <div className="col" style={{ gap: 1 }}>
         <div className="row gap-6" style={{ alignItems: "center", flexWrap: "wrap" }}>
           <span style={{ fontWeight: 600, minWidth: 110, flexShrink: 0 }}>{item.label}</span>
           {chip}
-          <span style={{ color: msgColor, fontSize: item.status === "ok" ? 12 : 11, lineHeight: 1.4 }}>
+          <span style={{ color: msgColor, fontSize: 12, lineHeight: 1.4 }}>
             {item.status === "ok" ? "정상" : item.message}
           </span>
           {onAction && item.status !== "ok" && item.status !== "loading" && (
-            <button className="btn ghost sm" onClick={onAction} style={{ padding: "1px 8px", fontSize: 11 }}>
-              {actionLabel || "🔑 재인증"}
+            <button className="btn ghost sm" onClick={onAction} style={{ padding: "1px 8px", fontSize: 12 }}>
+              {actionLabel || "재인증"}
             </button>
           )}
         </div>
@@ -337,10 +374,10 @@ function EnvCheck({ items, onRecheck, onYoutubeReauth, onJacketUpdate, onYtdlpUp
   return (
     <div className="card col" style={{ padding: "16px 22px", gap: 10, marginBottom: 18 }}>
       <div className="row between">
-        <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--muted)", letterSpacing: "0.06em" }}>
+        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", letterSpacing: "0.06em" }}>
           환경 점검
         </span>
-        <button className="btn ghost sm" onClick={onRecheck}>🔄 다시 점검</button>
+        <button className="btn ghost sm" onClick={onRecheck}>{I.retry}다시 점검</button>
       </div>
       <div className="col" style={{ gap: 2 }}>
         {items.map(item => (
@@ -351,8 +388,8 @@ function EnvCheck({ items, onRecheck, onYoutubeReauth, onJacketUpdate, onYtdlpUp
             onAction={item.id === "client_secret" ? onYoutubeReauth
                     : item.id === "jacket_index"  ? onJacketUpdate
                     : item.id === "ytdlp"         ? onYtdlpUpdate : undefined}
-            actionLabel={item.id === "jacket_index" ? "⬇️ 업데이트"
-                       : item.id === "ytdlp"       ? "⬆️ 업데이트" : undefined}
+            actionLabel={item.id === "jacket_index" ? "업데이트"
+                       : item.id === "ytdlp"       ? "업데이트" : undefined}
           />
         ))}
       </div>
@@ -377,7 +414,7 @@ function NavItem({ id, label, icon, badge, activeScreen, setScreen }) {
       <span className="grow">{label}</span>
       {badge != null && badge > 0 && (
         <span className="chip" style={{
-          height: 18, padding: "0 6px", fontSize: 10.5,
+          height: 18, padding: "0 6px", fontSize: 12,
           background: active ? "var(--accent)" : "var(--surface-3)",
           color: active ? "var(--accent-fg)" : "var(--muted)",
           border: 0,
@@ -422,13 +459,13 @@ function Sidebar({ screen, setScreen, scanStatus, detections, highlights, phaseI
         <div className="col" style={{ lineHeight: 1.2 }}>
           <div style={{ fontSize: 16, fontWeight: 800 }}>maimai DX</div>
           <div className="row gap-6" style={{ alignItems: "baseline" }}>
-            <span style={{ fontSize: 11.5, color: "var(--muted)", letterSpacing: "0.06em" }}>RATING CLIPPER</span>
-            {appVersion && <span className="mono" style={{ fontSize: 10.5, color: "var(--muted)" }}>v{appVersion}</span>}
+            <span style={{ fontSize: 12, color: "var(--muted)", letterSpacing: "0.06em" }}>RATING CLIPPER</span>
+            {appVersion && <span className="mono" style={{ fontSize: 12, color: "var(--muted)" }}>v{appVersion}</span>}
           </div>
           {updateInfo && (
             <button onClick={onOpenUpdate} className="chip accent" style={{ marginTop: 6, cursor: "pointer", border: 0, alignSelf: "flex-start" }}
                     title={"현재 v" + updateInfo.current + " → 최신 v" + updateInfo.latest + " · 릴리스 페이지를 엽니다"}>
-              ⬆ 새 버전 v{updateInfo.latest}
+              새 버전 v{updateInfo.latest}
             </button>
           )}
         </div>
@@ -436,7 +473,7 @@ function Sidebar({ screen, setScreen, scanStatus, detections, highlights, phaseI
 
       {/* Nav */}
       <div className="col gap-2" style={{ marginBottom: 14 }}>
-        <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--muted)", padding: "0 12px 6px", letterSpacing: "0.08em" }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", padding: "0 12px 6px", letterSpacing: "0.08em" }}>
           WORKSPACE
         </div>
         <NavItem id="main"       label="메인"        icon={I.scan}  activeScreen={screen} setScreen={setScreen} />
@@ -469,7 +506,7 @@ function Sidebar({ screen, setScreen, scanStatus, detections, highlights, phaseI
           <span className={`dot ${dotCls}`} />
           <span style={{ fontSize: 12.5, fontWeight: 700 }}>{statusLabel}</span>
         </div>
-        <div style={{ fontSize: 11.5, color: "var(--muted)", lineHeight: 1.5,
+        <div style={{ fontSize: 12, color: "var(--muted)", lineHeight: 1.5,
           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {statusDetail}
         </div>
@@ -503,15 +540,15 @@ function ModeSelect({ value, onChange, disabled, isLive }) {
                   padding: "4px 11px", border: "none", borderRadius: "calc(var(--r-md) - 2px)",
                   fontSize: 12, fontWeight: 700, cursor: off ? "default" : "pointer", whiteSpace: "nowrap",
                   background: on ? "var(--accent)" : "transparent",
-                  color: on ? "var(--accent-fg)" : "var(--text)", opacity: off && !on ? 0.4 : 1,
+                  color: on ? "var(--accent-fg)" : "var(--fg)", opacity: off && !on ? 0.4 : 1,
                 }}>{m.label}</button>
             );
           })}
         </div>
-        {isLive && <span className="chip warning" style={{ fontSize: 11 }}>라이브는 레이팅 상승 모드만 지원합니다</span>}
+        {isLive && <span className="chip warning" style={{ fontSize: 12 }}>라이브는 레이팅 상승 모드만 지원합니다</span>}
       </div>
-      <div className="muted" style={{ fontSize: 11, lineHeight: 1.5 }}>{cur.hint}</div>
-      {cur.warn && <div style={{ fontSize: 11, lineHeight: 1.5, color: "var(--warning)", fontWeight: 600 }}>⚠ {cur.warn}</div>}
+      <div className="muted" style={{ fontSize: 12, lineHeight: 1.5 }}>{cur.hint}</div>
+      {cur.warn && <div style={{ fontSize: 12, lineHeight: 1.5, color: "var(--warning)", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>{I.warn}<span>{cur.warn}</span></div>}
     </div>
   );
 }
@@ -536,6 +573,8 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
   const [checking, setChecking]     = useState(false);
   const [urlErr, setUrlErr]         = useState("");
   const logRef                      = useRef(null);
+  const liveRef                     = useRef(null);
+  useModalFocus(!!liveConfirm, liveRef, () => setLiveConfirm(null));
 
   // Load last URL on mount
   useEffect(() => {
@@ -555,6 +594,7 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
 
   function handleCheck() {
     if (!bridge || !url.startsWith("http")) return;
+    setUrlErr("");
     setChecking(true);
     setVodInfo(null);
     setTStartError("");
@@ -568,14 +608,12 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
     const useRecordMode = recordMode && !(vodInfo && vodInfo.is_live);   // 라이브는 아직 지원하지 않는다
     if (!vodInfo || vodInfo.error) {
       setUrlErr("URL 확인을 먼저 해주세요.");
-      setTimeout(() => setUrlErr(""), 3000);
       return;
     }
     if (vodInfo.owned !== true) {
       setUrlErr(vodInfo.owned === false
         ? "본인 채널의 영상만 처리할 수 있습니다."
         : "YouTube 계정 인증이 필요합니다.");
-      setTimeout(() => setUrlErr(""), 4000);
       return;
     }
     setUrlErr("");
@@ -653,6 +691,7 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
 
   function launchPipeline(payload) {
     setLiveConfirm(null);
+    setErrorBanner(null);
     setLog([]);
     setDetections([]);
     setScanWarnings([]);
@@ -675,22 +714,12 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
     item => getEffectiveRole(item.id, autoUpload, songOcr) === "required"
            && item.status !== "ok" && item.status !== "loading"
   );
-  const canStart = !running && !scanDone && !!vodInfo && !vodInfo.error
-    && vodInfo.owned === true && (!!startRating.trim() || (recordMode && !vodInfo.is_live)) && !envBlocked;
-
   const uploaded  = highlights.filter(h => h.status === "uploaded").length;
   const failedUpl = highlights.filter(h => h.status === "failed").length;
   const hintUpl   = [
     uploaded  > 0 ? `${uploaded} 완료`  : null,
     failedUpl > 0 ? `${failedUpl} 실패` : null,
   ].filter(Boolean).join(" · ") || "-";
-
-  // Auto-dismiss error banner after 5 seconds
-  useEffect(() => {
-    if (!errorBanner) return;
-    const timer = setTimeout(() => setErrorBanner(null), 5000);
-    return () => clearTimeout(timer);
-  }, [errorBanner]);
 
   return (
     <div className="col" style={{ padding: "24px 28px" }}>
@@ -700,10 +729,11 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
           position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.55)",
           display: "flex", alignItems: "center", justifyContent: "center",
         }}>
-          <div className="card col" style={{ padding: "24px 28px", gap: 14, width: 420 }}>
-            <div style={{ fontSize: 15, fontWeight: 700 }}>라이브 모드 시작</div>
+          <div ref={liveRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="live-title"
+               className="card col" style={{ padding: "24px 28px", gap: 14, width: 420 }}>
+            <div id="live-title" style={{ fontSize: 15, fontWeight: 700 }}>라이브 모드 시작</div>
             <div className="col" style={{ gap: 4, alignItems: "center", padding: "10px 0" }}>
-              <span className="muted" style={{ fontSize: 11.5 }}>시작 레이팅</span>
+              <span className="muted" style={{ fontSize: 12 }}>시작 레이팅</span>
               <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: "0.02em" }}>
                 {liveConfirm.startRating}
               </span>
@@ -713,7 +743,7 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
               값이 다르면 플레이가 <strong>하나도 감지되지 않은 채</strong> 끝납니다.
             </div>
             <div className="row" style={{ gap: 8, justifyContent: "flex-end", marginTop: 4 }}>
-              <button className="btn ghost" onClick={() => setLiveConfirm(null)}>취소</button>
+              <button className="btn ghost" data-autofocus="true" onClick={() => setLiveConfirm(null)}>취소</button>
               <button className="btn primary" onClick={() => launchPipeline(liveConfirm)}>
                 확인하고 시작
               </button>
@@ -731,8 +761,8 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
           display: "flex", alignItems: "center", justifyContent: "space-between",
           boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
         }}>
-          <span>❌ {errorBanner}</span>
-          <button onClick={() => setErrorBanner(null)} style={{
+          <span className="row gap-8">{I.warn}<span>{errorBanner}</span></span>
+          <button onClick={() => setErrorBanner(null)} aria-label="오류 닫기" style={{
             background: "none", border: 0, color: "#fff",
             cursor: "pointer", fontSize: 18, lineHeight: 1, padding: "0 4px",
           }}>✕</button>
@@ -754,20 +784,20 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
                   {vodInfo?.is_live && phaseInfo?.phase === "monitor" ? "■ 수집 중단" : "■ 중지"}
                 </button>
               : <button
-                  className="btn lg"
+                  className="btn accent lg"
                   onClick={handleStart}
-                  style={canStart
-                    ? { background: "var(--accent)", borderColor: "var(--accent)", color: "var(--accent-fg)" }
-                    : { background: "var(--surface-3)", borderColor: "var(--border)", color: "var(--muted)", cursor: "default" }
-                  }
+                  disabled={scanDone}
+                  style={scanDone
+                    ? { background: "var(--surface-3)", borderColor: "var(--border)", color: "var(--muted)", cursor: "default" }
+                    : undefined}
                 >
                   {I.play}시작
                 </button>
             }
           </div>
-          {urlErr && <div style={{ fontSize: 11.5, color: "var(--danger)" }}>{urlErr}</div>}
+          {urlErr && <div style={{ fontSize: 12, color: "var(--danger)" }}>{urlErr}</div>}
           {!urlErr && envBlocked && (
-            <div style={{ fontSize: 11.5, color: "var(--danger)" }}>
+            <div style={{ fontSize: 12, color: "var(--danger)" }}>
               {getEnvBlockReason(envCheckItems, autoUpload, songOcr)}
             </div>
           )}
@@ -777,14 +807,14 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
       {/* URL card */}
       <div className="card col" style={{ padding: "20px 22px", gap: 16, marginBottom: 18 }}>
         <div className="col gap-6">
-          <label style={{ fontSize: 11.5, fontWeight: 700, color: "var(--muted)", letterSpacing: "0.04em" }}>
+          <label style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", letterSpacing: "0.04em" }}>
             YOUTUBE URL
           </label>
           <div className="row gap-8">
             <input
               className="input mono"
               value={url}
-              onChange={e => { setUrl(e.target.value); setVodInfo(null); }}
+              onChange={e => { setUrl(e.target.value); setVodInfo(null); setUrlErr(""); }}
               onKeyDown={e => e.key === "Enter" && handleCheck()}
               placeholder="https://www.youtube.com/watch?v=..."
               disabled={running}
@@ -850,7 +880,7 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
                 방송만 처리합니다. 업로드에 사용할 계정으로 로그인했는지 확인하세요.</>
               ) : (
                 <><strong>채널을 확인할 수 없습니다.</strong> YouTube 계정 인증이 필요합니다 —
-                환경 점검 패널의 <strong>🔑 재인증</strong>을 눌러 로그인하세요.</>
+                환경 점검 패널의 <strong>재인증</strong>을 눌러 로그인하세요.</>
               )}
             </span>
           </div>
@@ -896,7 +926,7 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
 
         <div className="col gap-10" style={{ paddingTop: 6 }}>
           <div className="card" style={{ padding: "10px 16px" }}>
-            <div className="muted" style={{ fontSize: 11, marginBottom: 8 }}>파이프라인</div>
+            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>파이프라인</div>
             <div className="row gap-20">
               <Toggle checked={clipSelect} onChange={setClipSelect} label="클립 선택" disabled={running}
                 desc="스캔 완료 후 클립 선택 화면 표시 (OFF: 전체 자동 선택)" />
@@ -905,7 +935,7 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
             </div>
           </div>
           <div className="card" style={{ padding: "10px 16px" }}>
-            <div className="muted" style={{ fontSize: 11, marginBottom: 8 }}>출력</div>
+            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>출력</div>
             <div className="row gap-20">
               <Toggle checked={autoUpload} onChange={setAutoUpload} label="자동 YouTube 업로드" disabled={running}
                 desc={autoUpload ? "클립 생성 후 YouTube에 업로드 (하루 10개 제한)" : "클립만 저장, 업로드 안 함"} />
@@ -940,13 +970,13 @@ function ScreenMain({ bridge, scanStatus, setScanStatus, vodInfo, setVodInfo, lo
         <div className="row between">
           <h3>실시간 로그</h3>
           <div className="row gap-6">
-            <span className="muted" style={{ fontSize: 11 }}>print() → GUI 전달</span>
+            <span className="muted" style={{ fontSize: 12 }}>print() → GUI 전달</span>
             <button className="btn ghost sm" onClick={handleClearLog}>{I.trash}지우기</button>
           </div>
         </div>
         <div className="console" style={{ maxHeight: 320, overflowY: "auto" }} ref={logRef}>
           {log.length === 0 && (
-            <span style={{ color: "#53555b" }}>파이프라인이 시작되면 로그가 여기에 표시됩니다.</span>
+            <span style={{ color: "#8b8e96" }}>파이프라인이 시작되면 로그가 여기에 표시됩니다.</span>
           )}
           {log.map((l, i) => (
             <div key={i}>
@@ -1039,7 +1069,7 @@ function InlineEditPanel({ bridge, det, onSave, onCancel }) {
   const inputSt = {
     background: "var(--surface-2)", border: "1px solid var(--border)",
     borderRadius: "var(--r-sm)", padding: "8px 10px",
-    color: "var(--text)", fontSize: 13, outline: "none",
+    color: "var(--fg)", fontSize: 13, outline: "none",
     width: "100%", boxSizing: "border-box",
   };
 
@@ -1047,10 +1077,10 @@ function InlineEditPanel({ bridge, det, onSave, onCancel }) {
     <div style={{ display: "flex", gap: 24, padding: "20px 24px", background: "var(--surface-1)", borderTop: "1px solid var(--border)" }}>
       <div className="col" style={{ alignItems: "center", gap: 8, flexShrink: 0 }}>
         <FrameThumb bridge={bridge} detId={det.id} size="lg" />
-        <div className="muted" style={{ fontSize: 11, textAlign: "center" }}>결과화면 캡처</div>
+        <div className="muted" style={{ fontSize: 12, textAlign: "center" }}>결과화면 캡처</div>
         {!det.song_title && (
-          <div style={{ fontSize: 11, padding: "2px 8px", borderRadius: "var(--r-sm)", background: "#fff3cd", color: "#856404" }}>
-            ⚠ OCR 인식 실패
+          <div style={{ fontSize: 12, padding: "2px 8px", borderRadius: "var(--r-sm)", background: "var(--warning-soft)", color: "var(--warning)", display: "flex", alignItems: "center", gap: 4 }}>
+            {I.warn}OCR 인식 실패
           </div>
         )}
       </div>
@@ -1100,7 +1130,7 @@ function InlineEditPanel({ bridge, det, onSave, onCancel }) {
             <label style={{ fontSize: 12, color: "var(--muted)" }}>달성률 (%)</label>
             <input style={inputSt} type="number" step="0.0001" min="0" max="101.5"
               value={achievement} onChange={e => setAchievement(e.target.value)} placeholder="-" />
-            {rank && <div style={{ fontSize: 11, color: "var(--muted)" }}>랭크: <strong>{rank}</strong> (자동 계산)</div>}
+            {rank && <div style={{ fontSize: 12, color: "var(--muted)" }}>랭크: <strong>{rank}</strong> (자동 계산)</div>}
           </div>
         </div>
         <div className="col" style={{ gap: 4 }}>
@@ -1114,7 +1144,7 @@ function InlineEditPanel({ bridge, det, onSave, onCancel }) {
               <option value="dx">DX</option>
             </select>
           </div>
-          <div style={{ fontSize: 11, color: "var(--muted)" }}>곡명+난이도+채보 확정 시 자동 입력 (스탠다드/DX는 화면에서 자동 판별)</div>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>곡명+난이도+채보 확정 시 자동 입력 (스탠다드/DX는 화면에서 자동 판별)</div>
         </div>
         <div className="row gap-8" style={{ marginTop: 4 }}>
           <button className="btn accent" onClick={() => onSave({
@@ -1262,8 +1292,8 @@ function ScreenScan({ bridge, detections, canClip, onStartClipping, onQuit, clip
           fontWeight: 600,
         }}>
           {ocrReady
-            ? `✅ OCR 분석 완료 — 곡 정보를 확인하고 수정한 뒤 확인 버튼을 눌러주세요.`
-            : `✅ ${detections.length}건 감지 완료 — 클립을 생성할 항목을 선택하세요.`}
+            ? `OCR 분석 완료 — 곡 정보를 확인하고 수정한 뒤 확인 버튼을 눌러주세요.`
+            : `${detections.length}건 감지 완료 — 클립을 생성할 항목을 선택하세요.`}
         </div>
       )}
 
@@ -1272,14 +1302,14 @@ function ScreenScan({ bridge, detections, canClip, onStartClipping, onQuit, clip
           padding: "12px 16px", background: "var(--warning-soft)", borderLeft: "3px solid var(--warning)",
           borderRadius: "var(--r-md)", fontSize: 13, lineHeight: 1.7, color: "var(--fg-2)",
         }}>
-          <div style={{ fontWeight: 700, color: "var(--warning)" }}>⚠ 빠진 판 의심 {scanWarnings.length}곳 — 결과 화면의 TRACK 번호가 건너뛰었습니다</div>
+          <div style={{ fontWeight: 700, color: "var(--warning)", display: "flex", alignItems: "center", gap: 6 }}>{I.warn}빠진 판 의심 {scanWarnings.length}곳 — 결과 화면의 TRACK 번호가 건너뛰었습니다</div>
           {scanWarnings.slice(0, 6).map((w, i) => (
             <div key={i} className="mono num" style={{ fontSize: 12 }}>
               {w.t0} → {w.t1}  (TRACK {w.prev} → {w.next})
             </div>
           ))}
           {scanWarnings.length > 6 && <div style={{ fontSize: 12 }}>… 외 {scanWarnings.length - 6}곳</div>}
-          <div className="muted" style={{ fontSize: 11.5, marginTop: 4 }}>이 구간 사이에 플레이가 있었는데 결과 화면을 못 찾았을 수 있습니다. 영상에서 확인해 보세요. (TRACK 3을 놓친 경우는 알 수 없습니다.)</div>
+          <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>이 구간 사이에 플레이가 있었는데 결과 화면을 못 찾았을 수 있습니다. 영상에서 확인해 보세요. (TRACK 3을 놓친 경우는 알 수 없습니다.)</div>
         </div>
       )}
 
@@ -1333,10 +1363,13 @@ function ScreenScan({ bridge, detections, canClip, onStartClipping, onQuit, clip
                     <tr className={sel === d.id ? "selected" : ""}
                       onClick={() => setSel(d.id)} style={{ cursor: "pointer" }}>
                       {canClip && (
-                        <td onClick={e => e.stopPropagation()} style={{ textAlign: "center" }}>
-                          <input type="checkbox" checked={selectedIds.has(d.id)}
-                            onChange={() => toggleId(d.id)}
-                            style={{ cursor: "pointer" }} />
+                        <td onClick={e => e.stopPropagation()} style={{ textAlign: "center", padding: 0 }}>
+                          <label style={{ display: "flex", alignItems: "center", justifyContent: "center", minWidth: 32, minHeight: 32, cursor: "pointer" }}>
+                            <input type="checkbox" checked={selectedIds.has(d.id)}
+                              onChange={() => toggleId(d.id)}
+                              aria-label={`${i + 1}번 ${d.t} 클립 만들기`}
+                              style={{ width: 16, height: 16, margin: 0, accentColor: "var(--accent)", cursor: "pointer" }} />
+                          </label>
                         </td>
                       )}
                       <td className="num muted" style={{ fontSize: 12 }}>{String(i + 1).padStart(2, "0")}</td>
@@ -1377,7 +1410,7 @@ function ScreenScan({ bridge, detections, canClip, onStartClipping, onQuit, clip
                           ? <div className="col gap-4">
                               <span style={{ fontWeight: 700, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{merged.song_title}</span>
                               <div className="row gap-4">
-                                {merged.rank && <span style={{ fontSize: 11, fontWeight: 700, color: "var(--success)" }}>{merged.rank}</span>}
+                                {merged.rank && <span style={{ fontSize: 12, fontWeight: 700, color: "var(--success)" }}>{merged.rank}</span>}
                               </div>
                             </div>
                           : <span className="muted-2" style={{ fontSize: 12 }}>-</span>}
@@ -1394,7 +1427,7 @@ function ScreenScan({ bridge, detections, canClip, onStartClipping, onQuit, clip
                       </td>
                       <td style={{ textAlign: "right" }}>
                         {merged.achievement != null
-                          ? <span className="mono num" style={{ fontSize: 13, fontWeight: 600, color: "var(--accent)" }}>{Number(merged.achievement).toFixed(4)}%</span>
+                          ? <span className="mono num" style={{ fontSize: 13, fontWeight: 600, color: "var(--accent-ink)" }}>{Number(merged.achievement).toFixed(4)}%</span>
                           : <span className="muted-2" style={{ fontSize: 12 }}>-</span>}
                       </td>
                       {ocrReady && (
@@ -1403,7 +1436,7 @@ function ScreenScan({ bridge, detections, canClip, onStartClipping, onQuit, clip
                             onClick={() => setExpandedId(isExpanded ? null : d.id)}
                             style={{ padding: "3px 8px", fontSize: 12, whiteSpace: "nowrap" }}
                           >
-                            {isExpanded ? "닫기" : "✏️ 수정"}
+                            {isExpanded ? "닫기" : <>{I.pencil}수정</>}
                           </button>
                         </td>
                       )}
@@ -1428,9 +1461,9 @@ function ScreenScan({ bridge, detections, canClip, onStartClipping, onQuit, clip
         )}
       </div>
 
-      <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.8 }}>
+      <div className="muted" style={{ fontSize: 12, lineHeight: 1.8 }}>
         게임 모드·플레이 시작 시간은 역추적 후 확정됩니다.<br />
-        곡명은 자켓 이미지 매칭으로, 난이도·달성률은 화면 인식으로 판별한 결과입니다. 신뢰도가 낮거나 인식에 실패한 항목은 빈 칸으로 표시됩니다. ✏️ 수정 버튼으로 직접 입력하세요.
+        곡명은 자켓 이미지 매칭으로, 난이도·달성률은 화면 인식으로 판별한 결과입니다. 신뢰도가 낮거나 인식에 실패한 항목은 빈 칸으로 표시됩니다. 수정 버튼으로 직접 입력하세요.
       </div>
     </div>
   );
@@ -1519,7 +1552,7 @@ function ScreenHighlights({ bridge, highlights, setHighlights, pending, setPendi
             </div>
             <button className={pendingRunning ? "btn" : "btn accent"} style={{ whiteSpace: "nowrap", flexShrink: 0 }} disabled={busy || pendingRunning} onClick={handleUploadPending}
                     title={busy ? "분석이 끝난 뒤에 올릴 수 있습니다" : ""}>
-              {pendingRunning ? ("⏳ 업로드 중 " + pendingDone + "/" + pendingTotal) : (<>{I.retry}지금 올리기 ({pendingList.length})</>)}
+              {pendingRunning ? ("업로드 중 " + pendingDone + "/" + pendingTotal) : (<>{I.retry}지금 올리기 ({pendingList.length})</>)}
             </button>
           </div>
           <div className="col" style={{ gap: 6 }}>
@@ -1528,7 +1561,7 @@ function ScreenHighlights({ bridge, highlights, setHighlights, pending, setPendi
                 <div className="row between gap-8" style={{ fontSize: 12.5 }}>
                   <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }} title={p.title}>{p.title}</span>
                   <span className="row gap-8" style={{ flexShrink: 0 }}>
-                    <span className="muted mono" style={{ fontSize: 11 }}>{p.time} · {p.size}MB</span>
+                    <span className="muted mono" style={{ fontSize: 12 }}>{p.time} · {p.size}MB</span>
                     <UploadChip status={p.status} progress={p.progress} />
                   </span>
                 </div>
@@ -1555,16 +1588,16 @@ function ScreenHighlights({ bridge, highlights, setHighlights, pending, setPendi
                 <div style={{ position: "relative", flexShrink: 0 }}>
                   {h.id ? <FrameThumb bridge={bridge} detId={h.id} /> : <VodThumb w={120} h={68} />}
                   <button onClick={() => bridge && bridge.open_clip(h.file)} title="클립 재생"
-                          style={{ position: "absolute", top: 4, left: 4, width: 22, height: 22,
+                          style={{ position: "absolute", top: 4, left: 4, width: 24, height: 24,
                                    borderRadius: 4, border: "none", cursor: "pointer",
-                                   background: "rgba(0,0,0,0.6)", color: "#fff", fontSize: 11,
-                                   display: "flex", alignItems: "center", justifyContent: "center" }}>▶</button>
+                                   background: "rgba(0,0,0,0.6)", color: "#fff", fontSize: 12,
+                                   display: "flex", alignItems: "center", justifyContent: "center" }} aria-label="클립 재생">{I.play}</button>
                   {h.duration && (
                     <div style={{
                       position: "absolute", bottom: 4, right: 4,
                       background: "rgba(0,0,0,0.7)", color: "#fff",
                       padding: "1px 5px", borderRadius: 3,
-                      fontSize: 10, fontFamily: "var(--font-mono)",
+                      fontSize: 12, fontFamily: "var(--font-mono)",
                     }}>{h.duration}</div>
                   )}
                 </div>
@@ -1582,25 +1615,25 @@ function ScreenHighlights({ bridge, highlights, setHighlights, pending, setPendi
                       : <span className="chip" style={{ opacity: 0.75 }} title="역추적 실패 — 결과 3분 전으로 추정한 시작 지점">시작 추정</span>}
                     {h.size && <span className="chip mono num">{h.size}</span>}
                   </div>
-                  <div className="muted mono" style={{ fontSize: 11, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div className="muted mono" style={{ fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {h.file}
                   </div>
                   {h.status === "uploading" && (
                     <div className="col gap-4" style={{ marginTop: 2 }}>
                       <div className="pbar"><i style={{ width: `${Math.round((h.progress || 0) * 100)}%` }} /></div>
-                      <div className="muted num" style={{ fontSize: 11 }}>
+                      <div className="muted num" style={{ fontSize: 12 }}>
                         {Math.round((h.progress || 0) * 100)}%
                       </div>
                     </div>
                   )}
                   {h.status === "failed" && (
                     <div className="row gap-6" style={{ marginTop: 2 }}>
-                      {h.error && <span className="chip danger mono" style={{ fontSize: 10.5 }}>{h.error}</span>}
+                      {h.error && <span className="chip danger mono" style={{ fontSize: 12 }}>{h.error}</span>}
                       <button className="btn sm" onClick={() => handleRetry(h.file)}>{I.retry}재시도</button>
                     </div>
                   )}
                   {h.status === "uploaded" && h.url && (
-                    <div className="row gap-8" style={{ marginTop: 2, fontSize: 11 }}>
+                    <div className="row gap-8" style={{ marginTop: 2, fontSize: 12 }}>
                       <span className="muted mono" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.url}</span>
                       {h.date && <><span className="muted">·</span><span className="muted">{h.date}</span></>}
                     </div>
@@ -1745,7 +1778,7 @@ function ScreenOcrEdit({ bridge, ocrData, onConfirm }) {
         </table>
       </div>
 
-      <div className="muted" style={{ fontSize: 11.5 }}>
+      <div className="muted" style={{ fontSize: 12 }}>
         OCR 신뢰도가 낮거나 인식에 실패한 항목은 빈 칸으로 표시됩니다. 빈 칸은 곡 정보 없음으로 처리됩니다.
       </div>
     </div>
@@ -1759,7 +1792,7 @@ function ScreenOcrEdit({ bridge, ocrData, onConfirm }) {
 const ManualSection = ({ num, title, subtitle, children }) => (
   <div className="col gap-16">
     <div className="col gap-4">
-      <div className="mono num" style={{ fontSize: 11, color: "var(--accent)", fontWeight: 700, letterSpacing: "0.08em" }}>SECTION {num}</div>
+      <div className="mono num" style={{ fontSize: 12, color: "var(--accent)", fontWeight: 700, letterSpacing: "0.08em" }}>SECTION {num}</div>
       <h2>{title}</h2>
       {subtitle && <div className="muted" style={{ fontSize: 13.5, marginTop: 2, lineHeight: 1.6 }}>{subtitle}</div>}
     </div>
@@ -1773,7 +1806,7 @@ const ManualStep = ({ n, children }) => (
       flexShrink: 0, width: 22, height: 22, borderRadius: "50%",
       background: "var(--fg)", color: "#fff",
       display: "inline-flex", alignItems: "center", justifyContent: "center",
-      fontSize: 11, fontWeight: 700, fontFamily: "var(--font-mono)",
+      fontSize: 12, fontWeight: 700, fontFamily: "var(--font-mono)",
       marginTop: 1,
     }}>{n}</div>
     <div style={{ flex: 1, fontSize: 13, lineHeight: 1.7, color: "var(--fg-2)" }}>{children}</div>
@@ -1782,10 +1815,10 @@ const ManualStep = ({ n, children }) => (
 
 const ManualNote = ({ kind = "info", children }) => {
   const map = {
-    info:    { bg: "var(--info-soft)",    bd: "var(--info)",    icon: "💡" },
-    warn:    { bg: "var(--warning-soft)", bd: "var(--warning)", icon: "⚠️" },
-    danger:  { bg: "var(--danger-soft)",  bd: "var(--danger)",  icon: "❌" },
-    success: { bg: "var(--success-soft)", bd: "var(--success)", icon: "✓" },
+    info:    { bg: "var(--info-soft)",    bd: "var(--info)",    icon: I.info },
+    warn:    { bg: "var(--warning-soft)", bd: "var(--warning)", icon: I.warn },
+    danger:  { bg: "var(--danger-soft)",  bd: "var(--danger)",  icon: I.xCircle },
+    success: { bg: "var(--success-soft)", bd: "var(--success)", icon: I.check },
   }[kind];
   return (
     <div className="row gap-10" style={{
@@ -1794,7 +1827,7 @@ const ManualNote = ({ kind = "info", children }) => {
       borderRadius: "var(--r-sm)", fontSize: 12.5,
       alignItems: "flex-start", lineHeight: 1.65,
     }}>
-      <span style={{ flexShrink: 0, fontSize: 14, lineHeight: 1.4 }}>{map.icon}</span>
+      <span style={{ flexShrink: 0, display: "inline-flex", marginTop: 3, color: map.bd }}>{map.icon}</span>
       <span style={{ color: "var(--fg-2)", flex: 1 }}>{children}</span>
     </div>
   );
@@ -1802,7 +1835,7 @@ const ManualNote = ({ kind = "info", children }) => {
 
 const ManualCode = ({ children }) => (
   <code style={{
-    fontFamily: "var(--font-mono)", fontSize: 11.5,
+    fontFamily: "var(--font-mono)", fontSize: 12,
     padding: "1.5px 6px", background: "var(--surface-3)",
     borderRadius: 4, color: "var(--fg)", letterSpacing: 0,
   }}>{children}</code>
@@ -1926,7 +1959,7 @@ const ManualGoogle2 = () => (
       <ManualStep n="2">Google 로그인 → <strong>"계속"</strong> → <strong>"YouTube에서 동영상 관리"</strong> 체크 → <strong>"계속"</strong></ManualStep>
       <ManualStep n="3">브라우저 닫으면 자동으로 진행됨</ManualStep>
     </div>
-    <ManualNote kind="info">이후 실행부터는 로그인 창이 뜨지 않습니다. 업로드가 갑자기 안 되면 메인 화면 환경 점검 패널의 <strong>🔑 재인증</strong> 버튼을 클릭하세요.</ManualNote>
+    <ManualNote kind="info">이후 실행부터는 로그인 창이 뜨지 않습니다. 업로드가 갑자기 안 되면 메인 화면 환경 점검 패널의 <strong>재인증</strong> 버튼을 클릭하세요.</ManualNote>
   </ManualSection>
 );
 
@@ -1949,13 +1982,13 @@ const ManualRun = () => (
           <li>감지된 항목이 표시됩니다 (레이팅 상승 모드: 오른 레이팅, 신기록 모드: MY BEST와 개선폭)</li>
           <li>오른쪽 상단의 <strong>전체 선택 / 해제</strong> 또는 체크박스로 선택</li>
           <li><strong>클립 생성 시작 (N)</strong> 버튼 → 다운로드 · 클립 커팅 · 업로드 진행</li>
-          <li>OCR 결과가 틀렸다면 <strong>✏️ 수정</strong> 버튼으로 직접 수정</li>
+          <li>OCR 결과가 틀렸다면 <strong>수정</strong> 버튼으로 직접 수정</li>
           <li>클립 생성 안 하려면 전체 해제 후 <strong>✕ 종료</strong> 버튼으로 닫기</li>
         </ul>
       </ManualStep>
     </div>
     <ManualNote kind="info"><strong>클립 화질:</strong> 곡 시작을 찾는 임시 영상은 360p지만, <strong>최종 클립은 1080p 60fps</strong>로 다시 받아서 만듭니다. 한 판(약 2.5분)에 약 100MB라서 파일이 크고 업로드도 오래 걸립니다. 1080p 받기에 실패하면 <strong>경고창</strong>이 뜨고 남은 클립은 720p로, 720p도 안 되면 360p로 이어서 진행합니다. 유튜브에 올린 직후에는 낮은 화질만 보이다가 처리가 끝나면 HD가 나옵니다.</ManualNote>
-    <ManualNote kind="warn"><strong>본인 채널의 영상만 처리합니다.</strong> URL을 확인하면 영상의 채널과 로그인한 계정을 대조해, 다른 채널이면 시작이 막힙니다. <span className="chip warning">채널 확인 불가</span>가 뜨면 환경 점검의 <strong>🔑 재인증</strong>으로 로그인하세요.</ManualNote>
+    <ManualNote kind="warn"><strong>본인 채널의 영상만 처리합니다.</strong> URL을 확인하면 영상의 채널과 로그인한 계정을 대조해, 다른 채널이면 시작이 막힙니다. <span className="chip warning">채널 확인 불가</span>가 뜨면 환경 점검의 <strong>재인증</strong>으로 로그인하세요.</ManualNote>
     <ManualNote kind="warn">라이브 모드에서는 분석 시작 전에 이미 진행 중인 플레이의 클립은 저장되지 않습니다. 녹화는 분석 시작 시점부터 이루어지므로, 반드시 플레이 전에 분석을 시작하세요.</ManualNote>
   </ManualSection>
 );
@@ -1982,7 +2015,7 @@ const ManualLive = () => (
       <ManualStep n="5">저장할 클립을 체크박스로 선택 → <strong>클립 생성 시작</strong>
         <ul style={{ margin: "6px 0 0", paddingLeft: 20, lineHeight: 1.85 }}>
           <li>선택한 항목만 곡 정보 분석</li>
-          <li>곡 정보가 틀렸다면 <strong>✏️ 수정</strong>으로 직접 수정</li>
+          <li>곡 정보가 틀렸다면 <strong>수정</strong>으로 직접 수정</li>
           <li>자동 업로드 ON이면 YouTube에 업로드</li>
         </ul>
       </ManualStep>
@@ -2008,7 +2041,7 @@ const ManualRecord = () => (
         <tr><td><strong>MY BEST → 신기록</strong> / <strong>+개선폭</strong></td><td>이전 최고 달성률에서 이번에 얼마나 올랐는지</td></tr>
         <tr><td><span className="chip success">첫 기록</span></td><td>그 채보를 처음 플레이한 판 (MY BEST가 0%). 신기록과 같이 목록에 올라옵니다</td></tr>
         <tr><td><strong>≈</strong> +개선폭</td><td>화면 숫자를 그대로 읽은 값이 아니라 달성률과 MY BEST의 차이로 <strong>계산해서 복원한 값</strong>. 사진과 대조해 보세요</td></tr>
-        <tr><td><strong>판독 못 함</strong></td><td>신기록인지 읽지 못한 판. 지우지 않고 남겨 둡니다. <strong>✏️ 수정</strong>과 결과 사진으로 직접 확인하세요</td></tr>
+        <tr><td><strong>판독 못 함</strong></td><td>신기록인지 읽지 못한 판. 지우지 않고 남겨 둡니다. <strong>수정</strong>과 결과 사진으로 직접 확인하세요</td></tr>
       </tbody>
     </table>
     <ManualNote kind="warn"><strong>인게임 화면이 작을수록 분석 능력이 떨어져 달성률 · 개선폭이 부정확할 수 있습니다.</strong> 모의 실험에서는 게임 화면 폭 700px까지는 정상이었지만 550px 부근에서 숫자가 한 자리 틀리는 경우가 생겼고, 400px 수준에서는 신뢰하기 어려웠습니다. 방송 화면이 작다면 <strong>≈</strong> 표시와 숫자를 꼭 확인하세요.</ManualNote>
@@ -2026,7 +2059,7 @@ const ManualJacket = () => (
       <ManualStep n="3">자켓이 비슷한 곡끼리 접전이면 <strong>곡명 OCR</strong>로 후보를 가림</ManualStep>
       <ManualStep n="4">일치하는 자켓이 없으면 <strong>미등록 곡</strong>으로 처리 (곡 DB에 아직 없는 신곡)</ManualStep>
     </div>
-    <ManualNote kind="info">자켓 인덱스는 <ManualCode>cache/jacket_index.npz</ManualCode>에 저장됩니다(약 2.5MB). 곡 DB에 신곡이 추가되면 환경 점검 패널의 <strong>자켓 인덱스</strong> 항목에 알림이 뜨고, <strong>⬇️ 업데이트</strong> 버튼으로 새 곡의 자켓만 받을 수 있습니다.</ManualNote>
+    <ManualNote kind="info">자켓 인덱스는 <ManualCode>cache/jacket_index.npz</ManualCode>에 저장됩니다(약 2.5MB). 곡 DB에 신곡이 추가되면 환경 점검 패널의 <strong>자켓 인덱스</strong> 항목에 알림이 뜨고, <strong>업데이트</strong> 버튼으로 새 곡의 자켓만 받을 수 있습니다.</ManualNote>
     <ManualNote kind="warn">우타게(宴会場) 보면은 레이팅에 반영되지 않아 인식 대상에서 제외됩니다.</ManualNote>
   </ManualSection>
 );
@@ -2071,7 +2104,7 @@ const ManualErrors1 = () => (
         <tr><td style={{ fontWeight: 600 }}>YouTube 로그인</td><td><span className="chip danger">필수</span></td><td>오류 시 시작 불가</td></tr>
         <tr><td style={{ fontWeight: 600 }}>Google 인증 파일</td><td><span className="chip danger">필수</span></td><td>본인 영상 확인에 필요</td></tr>
         <tr><td style={{ fontWeight: 600 }}>자켓 인덱스</td><td><span className="chip warning">조건부</span></td><td>곡 정보 추출 ON일 때만 필수</td></tr>
-        <tr><td style={{ fontWeight: 600 }}>yt-dlp</td><td><span className="chip danger">필수</span></td><td>새 버전 알림 시 <strong>⬆️ 업데이트</strong> 클릭</td></tr>
+        <tr><td style={{ fontWeight: 600 }}>yt-dlp</td><td><span className="chip danger">필수</span></td><td>새 버전 알림 시 <strong>업데이트</strong> 클릭</td></tr>
         <tr><td style={{ fontWeight: 600 }}>maimai DB</td><td><span className="chip warning">조건부</span></td><td>곡 정보 추출 ON일 때만 필수</td></tr>
         <tr><td style={{ fontWeight: 600 }}>GPU 가속</td><td><span className="chip">선택</span></td><td>없어도 시작 가능 (CPU 동작)</td></tr>
       </tbody>
@@ -2092,13 +2125,13 @@ const ManualErrors2 = () => (
         <tr><td>YouTube 로그인 경고</td><td>Firefox에서 youtube.com에 로그인했는지 확인</td></tr>
         <tr><td>Google 인증 파일 경고</td><td><ManualCode>config/credentials/client_secret.json</ManualCode> 준비 여부 확인</td></tr>
         <tr><td>자켓 인덱스 오류</td><td>인터넷 연결 확인 (자켓 다운로드에 필요). 첫 분석 시 자동으로 다시 시도합니다</td></tr>
-        <tr><td>yt-dlp 새 버전 알림</td><td><strong>⬆️ 업데이트</strong> 클릭 후 프로그램 재시작</td></tr>
+        <tr><td>yt-dlp 새 버전 알림</td><td><strong>업데이트</strong> 클릭 후 프로그램 재시작</td></tr>
         <tr><td>다른 채널 영상이라고 나옴</td><td>업로드에 사용할 계정으로 로그인했는지 확인. 본인 채널 영상만 처리됩니다</td></tr>
         <tr><td>"Sign in to confirm you're not a bot"</td><td>Firefox에서 YouTube 로그인 확인</td></tr>
         <tr><td>곡 정보가 표시되지 않음</td><td><strong>곡 정보 추출</strong> 토글 ON 확인</td></tr>
-        <tr><td>신기록 모드에서 "판독 못 함"이 뜸</td><td>방송 화면이 작거나 흐릴 때 생깁니다. <strong>✏️ 수정</strong>과 결과 사진으로 직접 확인하세요</td></tr>
-        <tr><td>신기록 모드에서 달성률이 화면과 다름</td><td><strong>≈</strong>가 붙은 판은 계산으로 복원한 값입니다. 사진과 대조해 <strong>✏️ 수정</strong>으로 고치세요</td></tr>
-        <tr><td>YouTube 업로드 실패 / 인증 오류</td><td>환경 점검 패널의 <strong>🔑 재인증</strong> 클릭</td></tr>
+        <tr><td>신기록 모드에서 "판독 못 함"이 뜸</td><td>방송 화면이 작거나 흐릴 때 생깁니다. <strong>수정</strong>과 결과 사진으로 직접 확인하세요</td></tr>
+        <tr><td>신기록 모드에서 달성률이 화면과 다름</td><td><strong>≈</strong>가 붙은 판은 계산으로 복원한 값입니다. 사진과 대조해 <strong>수정</strong>으로 고치세요</td></tr>
+        <tr><td>YouTube 업로드 실패 / 인증 오류</td><td>환경 점검 패널의 <strong>재인증</strong> 클릭</td></tr>
         <tr><td>"1080p 다운로드에 실패했습니다" 경고창</td><td>해당 클립부터 720p(또는 360p)로 진행됩니다. 인터넷 연결을 확인하고, 계속되면 환경 점검에서 <strong>yt-dlp</strong>를 업데이트하세요. 이미 올라간 낮은 화질 영상은 삭제 후 다시 올려야 화질이 올라갑니다</td></tr>
         <tr><td>업로드가 몇 개 올라가다 멈춤</td><td>멈춘 클립은 <ManualCode>highlights/업로드_대기_목록.txt</ManualCode>에서 제목·설명을 복사해 YouTube Studio에서 직접 올릴 수 있습니다</td></tr>
         <tr><td>Python을 찾을 수 없음</td><td>Python 재설치 (PATH 체크 확인)</td></tr>
@@ -2153,7 +2186,7 @@ function ScreenManual({ setScreen }) {
       <div style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 28, alignItems: "flex-start" }}>
         {/* TOC */}
         <nav className="col" style={{ position: "sticky", top: 24, gap: 2 }}>
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: "var(--muted)", padding: "0 12px 8px", letterSpacing: "0.08em" }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)", padding: "0 12px 8px", letterSpacing: "0.08em" }}>
             목차
           </div>
           {SECTIONS.map(s => {
@@ -2169,8 +2202,8 @@ function ScreenManual({ setScreen }) {
                 textAlign: "left", alignItems: "center",
               }}>
                 <span className="mono num" style={{
-                  fontSize: 10.5,
-                  color: isActive ? "var(--accent)" : "var(--muted-2)",
+                  fontSize: 12,
+                  color: isActive ? "var(--accent-ink)" : "var(--muted-2)",
                   fontWeight: 700, letterSpacing: "0.06em", flexShrink: 0,
                 }}>{s.num}</span>
                 <span className="grow" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.label}</span>
@@ -2188,7 +2221,7 @@ function ScreenManual({ setScreen }) {
             {prev ? (
               <button className="btn ghost" onClick={() => setActive(prev.id)} style={{ height: 50, padding: "0 16px" }}>
                 <div className="col" style={{ alignItems: "flex-start", gap: 2, lineHeight: 1.2 }}>
-                  <span style={{ fontSize: 11, color: "var(--muted)", fontWeight: 500 }}>← 이전</span>
+                  <span style={{ fontSize: 12, color: "var(--muted)", fontWeight: 500 }}>← 이전</span>
                   <span style={{ fontSize: 13, fontWeight: 700 }}>{prev.label}</span>
                 </div>
               </button>
@@ -2196,7 +2229,7 @@ function ScreenManual({ setScreen }) {
             {next ? (
               <button className="btn ghost" onClick={() => setActive(next.id)} style={{ height: 50, padding: "0 16px" }}>
                 <div className="col" style={{ alignItems: "flex-end", gap: 2, lineHeight: 1.2 }}>
-                  <span style={{ fontSize: 11, color: "var(--muted)", fontWeight: 500 }}>다음 →</span>
+                  <span style={{ fontSize: 12, color: "var(--muted)", fontWeight: 500 }}>다음 →</span>
                   <span style={{ fontSize: 13, fontWeight: 700 }}>{next.label}</span>
                 </div>
               </button>
@@ -2234,6 +2267,9 @@ function App() {
   const [scanWarnings,   setScanWarnings]   = useState([]);   // TRACK 번호가 건너뛴 구간 (판을 놓쳤을 수 있음)
   const [qualityWarn,    setQualityWarn]    = useState(null); // 고화질 다운로드 실패 → 낮은 화질로 진행 ({from, to, clip, reason})
   const settingsLoadedRef                   = useRef(false);
+  const qualityRef                          = useRef(null);
+  // 고를 게 있는 창(ask)은 Esc로 닫지 않는다 — 시간이 지나면 낮은 화질로 진행된다
+  useModalFocus(!!qualityWarn, qualityRef, qualityWarn && !qualityWarn.ask ? () => setQualityWarn(null) : null);
 
   useEffect(() => {
     if (!bridge || !settingsLoadedRef.current) return;
@@ -2396,8 +2432,9 @@ function App() {
           position: "fixed", inset: 0, zIndex: 1100, background: "rgba(0,0,0,0.55)",
           display: "flex", alignItems: "center", justifyContent: "center",
         }}>
-          <div className="card col" style={{ padding: "24px 28px", gap: 12, width: 460 }} role="alertdialog" aria-label="화질 경고">
-            <div style={{ fontSize: 15, fontWeight: 700, color: "var(--warning)" }}>⚠ {qualityWarn.from}p 다운로드에 실패했습니다</div>
+          <div ref={qualityRef} tabIndex={-1} className="card col" style={{ padding: "24px 28px", gap: 12, width: 460 }}
+               role="alertdialog" aria-modal="true" aria-labelledby="quality-title">
+            <div id="quality-title" style={{ fontSize: 15, fontWeight: 700, color: "var(--warning)", display: "flex", alignItems: "center", gap: 6 }}>{I.warn}{qualityWarn.from}p 다운로드에 실패했습니다</div>
             <div style={{ fontSize: 13, lineHeight: 1.8, color: "var(--fg-2)" }}>
               {qualityWarn.ask
                 ? <>클립 <strong>{qualityWarn.clip}번</strong>을 {qualityWarn.from}p로 받지 못했습니다. 다시 시도하거나 <strong>{qualityWarn.to}p</strong>로 진행할 수 있습니다.
@@ -2414,7 +2451,7 @@ function App() {
             {qualityWarn.reason && (
               <div className="muted" style={{ fontSize: 12, lineHeight: 1.7 }}>원인: {qualityWarn.reason}</div>
             )}
-            <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.7 }}>
+            <div className="muted" style={{ fontSize: 12, lineHeight: 1.7 }}>
               인터넷 연결을 확인하고, 계속 실패하면 메인 화면 환경 점검에서 <strong>yt-dlp</strong>를 업데이트해 보세요.<br />
               {qualityWarn.ask
                 ? <>선택할 때까지 클립 만들기가 <strong>잠시 멈춰 있습니다</strong>. {Math.round((qualityWarn.timeout || 180) / 60)}분 안에 선택하지 않으면 {qualityWarn.to}p로 진행합니다.</>
@@ -2426,12 +2463,12 @@ function App() {
                   <button className="btn" onClick={() => { bridge && bridge.answer_quality("lower"); setQualityWarn(null); }}>
                     {qualityWarn.to}p로 진행
                   </button>
-                  <button className="btn primary" onClick={() => { bridge && bridge.answer_quality("retry"); setQualityWarn(null); }}>
+                  <button className="btn primary" data-autofocus="true" onClick={() => { bridge && bridge.answer_quality("retry"); setQualityWarn(null); }}>
                     {qualityWarn.from}p 다시 시도
                   </button>
                 </>
               ) : (
-                <button className="btn primary" onClick={() => setQualityWarn(null)}>확인</button>
+                <button className="btn primary" data-autofocus="true" onClick={() => setQualityWarn(null)}>확인</button>
               )}
             </div>
           </div>
